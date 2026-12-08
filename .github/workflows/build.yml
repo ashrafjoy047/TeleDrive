@@ -43,12 +43,17 @@ jobs:
         uses: ./.github/actions/build-ffmpeg-decoder
 
       - name: Decode keystore
-        if: ${{ github.event_name != 'pull_request' && secrets.KEYSTORE != '' }}
-        run: echo "${{ secrets.KEYSTORE }}" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/keystore.jks" >> "$GITHUB_ENV"
+          fi
 
       - name: Assemble debug APKs
         env:
-          KEYSTORE_FILE: ${{ github.event_name != 'pull_request' && secrets.KEYSTORE != '' && format('{0}/keystore.jks', runner.temp) || '' }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
